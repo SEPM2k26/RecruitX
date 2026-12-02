@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, BookOpen, BriefcaseBusiness, ChevronDown, FileText, GraduationCap, LayoutDashboard, LogOut, Menu, Search, UserRound, X } from 'lucide-react';
+import { Bell, BookOpen, BriefcaseBusiness, ChevronDown, FileText, GraduationCap, LayoutDashboard, LogOut, Menu, Search, UserRound, X, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const links = [
@@ -11,6 +11,7 @@ const links = [
   { to: '/applications', label: 'Applications', icon: BookOpen },
   { to: '/trainings', label: 'Training', icon: GraduationCap },
   { to: '/interviews', label: 'Interviews', icon: Bell },
+  { to: '/interview-prep', label: 'Interview practice', icon: Sparkles },
   { to: '/notifications', label: 'Notifications', icon: Bell },
 ];
 const titles = Object.fromEntries(links.map((link) => [link.to, link.label]));

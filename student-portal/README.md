@@ -22,7 +22,14 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` from
 - Application status tracking
 - Training catalog, details, and enrollment
 - Interview schedule and result view
+- Interview practice prompts and round-specific guidance
 - Student notifications with mark-as-read action
+- Resume profile checklist and role-keyword comparison for active drives
+
+Drive deadline reminders (up to three days before close) and interview reminders
+(within 24 hours) are added to student notifications by the backend reminder
+sweep. Resume feedback checks profile fields and compares listed skills with
+terms in the drive description; it does not parse or score the uploaded file.
 
 ## Backend contract
 
