@@ -4,6 +4,25 @@ const { validate } = require('../middleware/validate.middleware');
 const prisma = require('../lib/prisma');
 const { DRIVE_STATUS, loadRecruiter, serializeDrive } = require('../services/recruiter.context');
 
+async function notifyEligibleDriveUpdate(drive, companyName, change) {
+  const branches = Array.isArray(drive.eligibleBranches) ? drive.eligibleBranches : [];
+  const students = await prisma.student.findMany({ where: { isActive: true }, select: {
+    id: true, name: true, email: true, phone: true, branch: true, graduationYear: true,
+    cgpa: true, backlogs: true, skills: true, resumeUrl: true, resumeFileName: true, resumeStoragePath: true,
+  } });
+  const eligible = students.filter((student) => branches.includes(student.branch)
+    && Number(student.cgpa) >= Number(drive.minCGPA || 0)
+    && Number(student.backlogs || 0) <= Number(drive.maxBacklogs || 0)
+    && Number(student.graduationYear) === Number(drive.graduationYear)
+    && Boolean(student.name && student.email && student.phone && student.skills?.length
+      && (student.resumeUrl || student.resumeFileName || student.resumeStoragePath)));
+  if (!eligible.length) return;
+  await prisma.notification.createMany({ data: eligible.map((student) => ({
+    id: `drive_notice_${randomUUID()}`, userId: student.id, type: 'drive_announcement',
+    message: `${companyName}: ${drive.jobRole} ${change}`,
+  })) });
+}
+
 /** GET /api/recruiter/drives */
 const listDrives = async (req, res, next) => {
   try {
@@ -112,6 +131,16 @@ const updateDrive = [
       if (status !== undefined) data.status = status;
       if (driveType !== undefined) data.driveType = driveType;
       const updated = await prisma.placementDrive.update({ where: { id: drive.id }, data });
+      const deadlineChanged = data.applicationDeadline !== undefined && data.applicationDeadline !== drive.applicationDeadline;
+      const statusChanged = data.status !== undefined && data.status !== drive.status;
+      if (deadlineChanged || statusChanged) {
+        const company = await prisma.company.findUnique({ where: { id: recruiter.companyId }, select: { name: true } });
+        const change = statusChanged && updated.status === 'cancelled'
+          ? 'has been cancelled.'
+          : deadlineChanged ? `application deadline changed to ${updated.applicationDeadline || 'to be announced'}.`
+            : `status changed to ${updated.status}.`;
+        await notifyEligibleDriveUpdate(updated, company?.name || 'Recruiter', change);
+      }
       res.json({ success: true, message: 'Drive updated', data: serializeDrive(updated) });
     } catch (err) {
       next(err);
@@ -135,6 +164,11 @@ const updateDriveStatus = [
         where: { id: drive.id },
         data: { status: req.body.status },
       });
+      if (updated.status !== drive.status) {
+        const company = await prisma.company.findUnique({ where: { id: recruiter.companyId }, select: { name: true } });
+        await notifyEligibleDriveUpdate(updated, company?.name || 'Recruiter', updated.status === 'cancelled'
+          ? 'has been cancelled.' : `status changed to ${updated.status}.`);
+      }
       res.json({ success: true, message: 'Drive status updated', data: serializeDrive(updated) });
     } catch (err) {
       next(err);

@@ -3,6 +3,7 @@ const { validate } = require('../middleware/validate.middleware');
 const prisma = require('../lib/prisma');
 const { APP_STATUS, loadRecruiter, findOwnDrive } = require('../services/recruiter.context');
 const { getBucket } = require('../storage/supabaseStorage');
+const { randomUUID } = require('crypto');
 
 /** GET /api/recruiter/drives/:id/applicants */
 const listApplicants = async (req, res, next) => {
@@ -53,6 +54,12 @@ const getStudentResume = async (req, res, next) => {
   try {
     const recruiter = await loadRecruiter(req);
     if (!recruiter) return res.status(404).json({ success: false, message: 'Recruiter account not found' });
+
+    const hasApplication = await prisma.application.findFirst({
+      where: { studentId: req.params.studentId, drive: { companyId: recruiter.companyId } },
+      select: { id: true },
+    });
+    if (!hasApplication) return res.status(404).json({ success: false, message: 'Resume not found' });
 
     const student = await prisma.student.findUnique({
       where: { id: req.params.studentId },
@@ -115,6 +122,12 @@ const updateApplicationStatus = [
           student: { select: { id: true, name: true, email: true, branch: true, cgpa: true } },
         },
       });
+      if (application.studentId) {
+        await prisma.notification.create({ data: {
+          id: `rec_${randomUUID()}`, userId: application.studentId, type: 'application_status',
+          message: `Your application status has been updated to: ${req.body.status}`,
+        } });
+      }
       res.json({ success: true, message: 'Application status updated', data: updated });
     } catch (err) {
       next(err);
