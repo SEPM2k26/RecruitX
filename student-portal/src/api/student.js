@@ -39,6 +39,11 @@ export const notificationApi = {
   mine: async () => unwrap(await api.get('/notifications/me')),
   markRead: async (id) => unwrap(await api.patch(`/notifications/${id}/read`)),
 };
+export const opportunityApi = {
+  list: async (params) => unwrap(await api.get('/opportunities', { params })),
+  tracker: async () => unwrap(await api.get('/opportunities/tracker')),
+  track: async (id, status, notes) => unwrap(await api.put(`/opportunities/${id}/track`, { status, notes })),
+};
 
 export const asList = (value) => {
   if (Array.isArray(value)) return value;

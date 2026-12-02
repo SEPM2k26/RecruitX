@@ -5,6 +5,7 @@ import {
   LayoutDashboard, Users, Building2, BookOpen, Briefcase,
   FileText, Calendar, Trophy, Bell, LogOut, ChevronRight, ChevronLeft,
   Sparkles,
+  Compass,
 } from 'lucide-react';
 import Tape from './hand-drawn/Tape';
 
@@ -17,6 +18,7 @@ const navItems = [
   { to: '/applications', icon: FileText, label: 'Applications', tag: 'Pipeline' },
   { to: '/interviews', icon: Calendar, label: 'Interviews', tag: 'Rounds' },
   { to: '/results', icon: Trophy, label: 'Results', tag: 'Analytics' },
+  { to: '/opportunities', icon: Compass, label: 'Off-campus jobs', tag: 'Sources' },
   { to: '/notifications', icon: Bell, label: 'Notifications', tag: 'Broadcast' },
 ];
 

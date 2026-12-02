@@ -15,6 +15,7 @@ import Applications from './pages/Applications';
 import Interviews from './pages/Interviews';
 import Results from './pages/Results';
 import Notifications from './pages/Notifications';
+import OpportunitySources from './pages/OpportunitySources';
 
 export default function App() {
   return (
@@ -43,6 +44,7 @@ export default function App() {
               <Route path="interviews" element={<Interviews />} />
               <Route path="results" element={<Results />} />
               <Route path="notifications" element={<Notifications />} />
+              <Route path="opportunities" element={<OpportunitySources />} />
             </Route>
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, BookOpen, BriefcaseBusiness, ChevronDown, FileText, GraduationCap, LayoutDashboard, LogOut, Menu, Search, UserRound, X, Sparkles } from 'lucide-react';
+import { Bell, BookOpen, BriefcaseBusiness, ChevronDown, FileText, GraduationCap, LayoutDashboard, LogOut, Menu, Search, UserRound, X, Sparkles, Compass } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const links = [
@@ -8,6 +8,7 @@ const links = [
   { to: '/profile', label: 'My profile', icon: UserRound },
   { to: '/resume', label: 'Resume', icon: FileText },
   { to: '/drives', label: 'Placement drives', icon: BriefcaseBusiness },
+  { to: '/opportunities', label: 'Off-campus jobs', icon: Compass },
   { to: '/applications', label: 'Applications', icon: BookOpen },
   { to: '/trainings', label: 'Training', icon: GraduationCap },
   { to: '/interviews', label: 'Interviews', icon: Bell },

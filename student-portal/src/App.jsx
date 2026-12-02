@@ -14,6 +14,7 @@ import TrainingDetailPage from './pages/TrainingDetailPage.jsx';
 import InterviewsPage from './pages/InterviewsPage.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
 import InterviewPrepPage from './pages/InterviewPrepPage.jsx';
+import OpportunitiesPage from './pages/OpportunitiesPage.jsx';
 import { Loading } from './components/Feedback.jsx';
 
 function HomeRedirect(){const {user,checking}=useAuth();return checking?<Loading label="Checking your session…"/>:<Navigate to={user?'/dashboard':'/login'} replace/>;}
@@ -31,6 +32,7 @@ export default function App(){
         <Route path="/profile" element={<ProfilePage/>}/>
         <Route path="/resume" element={<ResumePage/>}/>
         <Route path="/drives" element={<DrivesPage/>}/>
+        <Route path="/opportunities" element={<OpportunitiesPage/>}/>
         <Route path="/drives/:id" element={<DriveDetailPage/>}/>
         <Route path="/applications" element={<ApplicationsPage/>}/>
         <Route path="/trainings" element={<TrainingsPage/>}/>

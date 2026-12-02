@@ -25,11 +25,15 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` from
 - Interview practice prompts and round-specific guidance
 - Student notifications with mark-as-read action
 - Resume profile checklist and role-keyword comparison for active drives
+- Off-campus job discovery from approved career boards, saved listings, and a private application tracker
 
 Drive deadline reminders (up to three days before close) and interview reminders
 (within 24 hours) are added to student notifications by the backend reminder
 sweep. Resume feedback checks profile fields and compares listed skills with
 terms in the drive description; it does not parse or score the uploaded file.
+Off-campus applications open on the employer's site. RecruitX does not submit
+student profiles or resumes to those employers; tracker notes are private to
+the signed-in student.
 
 ## Backend contract
 
