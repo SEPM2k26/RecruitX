@@ -148,6 +148,70 @@ CREATE TABLE IF NOT EXISTS notifications (
   read BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Off-campus opportunity aggregation. Sources are explicit provider boards,
+-- never arbitrary URLs supplied by students.
+CREATE TABLE IF NOT EXISTS opportunity_sources (
+  id VARCHAR(100) PRIMARY KEY,
+  provider VARCHAR(20) NOT NULL CHECK (provider IN ('greenhouse', 'lever', 'lever_eu')),
+  board_slug VARCHAR(120) NOT NULL,
+  company_name VARCHAR(255) NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  last_synced_at TIMESTAMPTZ,
+  last_attempt_at TIMESTAMPTZ,
+  last_error TEXT,
+  last_job_count INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(provider, board_slug)
+);
+ALTER TABLE opportunity_sources DROP CONSTRAINT IF EXISTS opportunity_sources_provider_check;
+ALTER TABLE opportunity_sources ADD CONSTRAINT opportunity_sources_provider_check CHECK (provider IN ('greenhouse', 'lever', 'lever_eu'));
+
+CREATE TABLE IF NOT EXISTS offcampus_opportunities (
+  id VARCHAR(100) PRIMARY KEY,
+  source_id VARCHAR(100) NOT NULL REFERENCES opportunity_sources(id) ON DELETE CASCADE,
+  external_id VARCHAR(255) NOT NULL,
+  title VARCHAR(500) NOT NULL,
+  company_name VARCHAR(255) NOT NULL,
+  location VARCHAR(255),
+  workplace_type VARCHAR(50),
+  employment_type VARCHAR(100),
+  salary_text VARCHAR(300),
+  description TEXT,
+  original_url TEXT NOT NULL,
+  canonical_url TEXT,
+  published_at TIMESTAMPTZ,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(source_id, external_id)
+);
+CREATE INDEX IF NOT EXISTS offcampus_opportunities_active_idx ON offcampus_opportunities(is_active, published_at DESC);
+CREATE INDEX IF NOT EXISTS offcampus_opportunities_source_idx ON offcampus_opportunities(source_id, is_active);
+ALTER TABLE offcampus_opportunities ADD COLUMN IF NOT EXISTS canonical_url TEXT;
+ALTER TABLE offcampus_opportunities ADD COLUMN IF NOT EXISTS salary_text VARCHAR(300);
+UPDATE offcampus_opportunities SET canonical_url = LOWER(REGEXP_REPLACE(original_url, '[?#].*$', '')) WHERE canonical_url IS NULL;
+CREATE INDEX IF NOT EXISTS offcampus_opportunities_canonical_idx ON offcampus_opportunities(canonical_url);
+
+CREATE TABLE IF NOT EXISTS student_opportunity_tracking (
+  id VARCHAR(100) PRIMARY KEY,
+  student_id VARCHAR(100) NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  opportunity_id VARCHAR(100) NOT NULL REFERENCES offcampus_opportunities(id) ON DELETE CASCADE,
+  status VARCHAR(30) NOT NULL CHECK (status IN ('saved', 'applied', 'interviewing', 'offer', 'rejected', 'dismissed')),
+  notes VARCHAR(1000),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(student_id, opportunity_id)
+);
+CREATE INDEX IF NOT EXISTS student_opportunity_tracking_student_idx ON student_opportunity_tracking(student_id, updated_at DESC);
+
+-- Opportunity data is accessed through the authenticated Express API only.
+-- No Supabase browser role receives direct table access.
+ALTER TABLE opportunity_sources ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offcampus_opportunities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE student_opportunity_tracking ENABLE ROW LEVEL SECURITY;
 `;
 
 async function seedDataIfEmpty() {

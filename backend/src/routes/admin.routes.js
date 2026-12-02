@@ -9,9 +9,17 @@ const applications = require('../controllers/admin.applications.controller');
 const interviews = require('../controllers/admin.interviews.controller');
 const results = require('../controllers/admin.results.controller');
 const notifications = require('../controllers/admin.notifications.controller');
+const opportunities = require('../controllers/opportunities.controller');
 
 // All admin routes require authentication + admin role
 router.use(authenticate, authorize('admin'));
+
+// ── Off-campus opportunity sources ───────────────────────────────────────────
+router.get('/opportunity-sources', opportunities.getSources);
+router.post('/opportunity-sources', opportunities.addSource);
+router.patch('/opportunity-sources/:id', opportunities.updateSource);
+router.post('/opportunity-sources/:id/sync', opportunities.syncOneSource);
+router.post('/opportunity-sources/sync', opportunities.syncSources);
 
 // ── Students ─────────────────────────────────────────────────────────────────
 router.get('/students', students.getAllStudents);

@@ -35,6 +35,15 @@ All routes are mounted below `/api`.
 | `GET` | `/applications/student`, `/interviews/student` | Student access token; own records |
 | `GET` | `/notifications/me` | Student access token; own notifications |
 | `PATCH` | `/notifications/:id/read` | Student access token; updates only the signed-in student's notification |
+| `GET` | `/opportunities` | Student access token; current listings with search, location, role type, workplace, and pagination filters |
+| `GET` | `/opportunities/tracker` | Student access token; own saved and off-site application records |
+| `PUT` | `/opportunities/:id/track` | Student access token; save/update a private tracking stage and note |
+
+## Off-campus opportunity sources
+
+Admins manage sources at `/api/admin/opportunity-sources` (list/add/pause) and can sync one source or all sources. The first adapters support public Greenhouse Job Board and Lever Postings APIs (Global and Europe). Register a provider board ID (the slug in the company's career-board URL) and a display name; source IDs are validated and are only inserted into fixed provider API URLs. RecruitX does not accept arbitrary fetch URLs. The backend syncs active sources on startup and every six hours; admins can also trigger a sync. Successful imports upsert listings, deduplicate by canonical posting URL for student discovery, and mark listings absent from a complete source response inactive. Source errors and sync counts are visible in the admin page.
+
+The opportunity tables are created by backend database initialization and have row-level security enabled with no browser-role policies; access goes through the authenticated Express API. Students browse listings in the student portal and follow the original employer link to apply; RecruitX does not send student profiles or resumes to providers. Their saved/applied/interviewing/offer status and notes are stored per student and never sent to the listing source.
 
 ## Supabase database handoff
 

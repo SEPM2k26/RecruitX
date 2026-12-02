@@ -9,6 +9,7 @@ const config = require('./src/config/config');
 const { pool, initializeDatabase } = require('./src/config/initDb');
 const { errorHandler, notFound } = require('./src/middleware/error.middleware');
 const { createRemindersForAllStudents } = require('./src/controllers/student.data.controller');
+const { syncAllSources } = require('./src/services/opportunity-sync.service');
 
 // Handle unhandled promise rejections
 process.on('unhandledRejection', (reason, promise) => {
@@ -121,6 +122,13 @@ async function startServer() {
     runReminderSweep();
     const reminderTimer = setInterval(runReminderSweep, 30 * 60 * 1000);
     reminderTimer.unref();
+
+    const runOpportunitySync = () => syncAllSources().then((result) => {
+      if (result.total) console.log(`Opportunity sync: ${result.succeeded}/${result.total} sources updated.`);
+    }).catch((err) => console.error('Opportunity sync failed:', err.message));
+    runOpportunitySync();
+    const opportunityTimer = setInterval(runOpportunitySync, 6 * 60 * 60 * 1000);
+    opportunityTimer.unref();
   }
 
   server.on('error', (err) => {
