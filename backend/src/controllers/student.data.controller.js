@@ -246,6 +246,72 @@ const getMyNotifications = handler(async (req, res) => {
   return res.json({ success: true, total: rows.length, data: rows.map(notificationFromRow) });
 });
 
+async function createRemindersForAllStudents() {
+  await database.query(
+    `INSERT INTO public.notifications (id, user_id, type, message, read, created_at)
+     SELECT 'rem_' || md5(s.id || ':drive:' || d.id || ':' || LEFT(d.application_deadline, 10)),
+            s.id, 'drive_reminder',
+            'Application reminder: ' || COALESCE(c.name, 'A recruiter') || ' — ' || d.job_role ||
+            ' closes on ' || LEFT(d.application_deadline, 10) || '.', FALSE, NOW()
+     FROM public.students s
+     JOIN public.placement_drives d ON LOWER(COALESCE(d.status, '')) = 'active'
+     LEFT JOIN public.companies c ON c.id = d.company_id
+     WHERE COALESCE(s.is_active, TRUE) = TRUE
+       AND d.application_deadline ~ '^\\d{4}-\\d{2}-\\d{2}'
+       AND LEFT(d.application_deadline, 10)::date BETWEEN CURRENT_DATE AND CURRENT_DATE + 3
+       AND COALESCE(d.eligible_branches, '[]'::jsonb) ? COALESCE(s.branch, '')
+       AND s.name IS NOT NULL AND s.email IS NOT NULL AND s.phone IS NOT NULL
+       AND s.branch IS NOT NULL AND s.graduation_year IS NOT NULL AND d.graduation_year = s.graduation_year
+       AND s.cgpa > 0 AND s.backlogs IS NOT NULL AND s.cgpa >= COALESCE(d.min_cgpa, 0)
+       AND s.backlogs <= COALESCE(d.max_backlogs, 0)
+       AND CASE WHEN jsonb_typeof(s.skills) = 'array' THEN jsonb_array_length(s.skills) > 0 ELSE FALSE END
+       AND (s.resume_file_name IS NOT NULL OR s.resume_url IS NOT NULL OR s.resume_storage_path IS NOT NULL)
+     ON CONFLICT (id) DO NOTHING`,
+  );
+  await database.query(
+    `UPDATE public.notifications n SET read = TRUE
+     WHERE n.type = 'drive_reminder' AND n.read = FALSE AND n.id LIKE 'rem_%'
+       AND NOT EXISTS (
+         SELECT 1 FROM public.students s
+         JOIN public.placement_drives d ON LOWER(COALESCE(d.status, '')) = 'active'
+         WHERE 'rem_' || md5(s.id || ':drive:' || d.id || ':' || LEFT(d.application_deadline, 10)) = n.id
+           AND d.application_deadline ~ '^\\d{4}-\\d{2}-\\d{2}'
+           AND LEFT(d.application_deadline, 10)::date BETWEEN CURRENT_DATE AND CURRENT_DATE + 3
+           AND COALESCE(d.eligible_branches, '[]'::jsonb) ? COALESCE(s.branch, '')
+           AND s.name IS NOT NULL AND s.email IS NOT NULL AND s.phone IS NOT NULL
+           AND s.branch IS NOT NULL AND s.graduation_year IS NOT NULL AND d.graduation_year = s.graduation_year
+           AND s.cgpa > 0 AND s.backlogs IS NOT NULL AND s.cgpa >= COALESCE(d.min_cgpa, 0)
+           AND s.backlogs <= COALESCE(d.max_backlogs, 0)
+           AND CASE WHEN jsonb_typeof(s.skills) = 'array' THEN jsonb_array_length(s.skills) > 0 ELSE FALSE END
+           AND (s.resume_file_name IS NOT NULL OR s.resume_url IS NOT NULL OR s.resume_storage_path IS NOT NULL)
+       )`,
+  );
+  await database.query(
+    `INSERT INTO public.notifications (id, user_id, type, message, read, created_at)
+     SELECT 'rem_' || md5(s.id || ':interview:' || i.id || ':' || i.scheduled_at::text),
+            s.id, 'interview_reminder',
+            'Interview reminder: ' || i.round || ' for ' || COALESCE(c.name, d.job_role, 'your placement drive') ||
+            ' is scheduled for ' || TO_CHAR(i.scheduled_at, 'DD Mon YYYY, HH12:MI AM') || '.', FALSE, NOW()
+     FROM public.interviews i
+     JOIN public.students s ON s.id = i.student_id
+     LEFT JOIN public.placement_drives d ON d.id = i.drive_id
+     LEFT JOIN public.companies c ON c.id = d.company_id
+     WHERE LOWER(COALESCE(i.status, 'scheduled')) = 'scheduled'
+       AND i.scheduled_at > NOW() AND i.scheduled_at <= NOW() + INTERVAL '24 hours'
+     ON CONFLICT (id) DO NOTHING`,
+  );
+  await database.query(
+    `UPDATE public.notifications n SET read = TRUE
+     WHERE n.type = 'interview_reminder' AND n.read = FALSE AND n.id LIKE 'rem_%'
+       AND NOT EXISTS (
+         SELECT 1 FROM public.interviews i
+         WHERE 'rem_' || md5(i.student_id || ':interview:' || i.id || ':' || i.scheduled_at::text) = n.id
+           AND LOWER(COALESCE(i.status, 'scheduled')) = 'scheduled'
+           AND i.scheduled_at > NOW() AND i.scheduled_at <= NOW() + INTERVAL '24 hours'
+       )`,
+  );
+}
+
 const markNotificationRead = handler(async (req, res) => {
   const context = await getActiveStudent(req.user.id, req.user);
   if (context.response) return res.status(context.response.status).json({ success: false, message: context.response.message });
@@ -266,5 +332,5 @@ function randomId() { return `app_${require('crypto').randomUUID()}`; }
 module.exports = {
   getPublicTrainings, getPublicTrainingById, getMyTrainings, enrollInTraining,
   getDrives, getDriveById, checkEligibility, applyForDrive, getMyApplications,
-  getMyInterviews, getMyNotifications, markNotificationRead,
+  getMyInterviews, getMyNotifications, markNotificationRead, createRemindersForAllStudents,
 };

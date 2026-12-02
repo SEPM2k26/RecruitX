@@ -110,6 +110,18 @@ const updateInterview = [
       });
 
       const updated = await interviews.update(req.params.id, updates);
+      const scheduleChanged = req.body.scheduledAt !== undefined
+        && new Date(req.body.scheduledAt).getTime() !== new Date(existing.scheduledAt).getTime();
+      if (scheduleChanged || req.body.status === 'cancelled') {
+        const when = updated.scheduledAt ? new Date(updated.scheduledAt).toLocaleString() : 'a time to be announced';
+        await notifications.create({
+          userId: existing.studentId,
+          type: 'interview_scheduled',
+          message: req.body.status === 'cancelled'
+            ? `Your ${updated.round || existing.round} interview has been cancelled.`
+            : `Schedule update: your ${updated.round || existing.round} interview is now set for ${when}.`,
+        });
+      }
       res.json({ success: true, message: 'Interview updated', data: updated });
     } catch (err) {
       next(err);

@@ -8,6 +8,7 @@ const helmet = require('helmet');
 const config = require('./src/config/config');
 const { pool, initializeDatabase } = require('./src/config/initDb');
 const { errorHandler, notFound } = require('./src/middleware/error.middleware');
+const { createRemindersForAllStudents } = require('./src/controllers/student.data.controller');
 
 // Handle unhandled promise rejections
 process.on('unhandledRejection', (reason, promise) => {
@@ -92,10 +93,12 @@ app.use(errorHandler);
 const PORT = config.port;
 
 async function startServer() {
+  let dbReady = false;
   try {
     console.log('Connecting and verifying database schema...');
     await initializeDatabase();
     console.log('Database connected successfully!');
+    dbReady = true;
   } catch (err) {
     console.error('Database connection warning:', err.message);
   }
@@ -110,6 +113,15 @@ async function startServer() {
   ╚══════════════════════════════════════╝
     `);
   });
+
+  if (dbReady) {
+    const runReminderSweep = () => createRemindersForAllStudents().catch((err) => {
+      console.error('Reminder sweep failed:', err.message);
+    });
+    runReminderSweep();
+    const reminderTimer = setInterval(runReminderSweep, 30 * 60 * 1000);
+    reminderTimer.unref();
+  }
 
   server.on('error', (err) => {
     console.error('Server error:', err);

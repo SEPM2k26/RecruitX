@@ -1,6 +1,6 @@
 const { body } = require('express-validator');
 const { validate } = require('../middleware/validate.middleware');
-const { placementDrives, companies, students, generateId } = require('../config/db');
+const { placementDrives, companies, students, notifications, generateId } = require('../config/db');
 const { checkStudentEligibility } = require('../services/student-eligibility.service');
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -129,6 +129,22 @@ const updateDrive = [
       });
 
       const updated = await placementDrives.update(req.params.id, updates);
+      const deadlineChanged = updates.applicationDeadline !== undefined && updates.applicationDeadline !== existing.applicationDeadline;
+      const statusChanged = updates.status !== undefined && updates.status !== existing.status;
+      if (deadlineChanged || statusChanged) {
+        const change = statusChanged && updated.status === 'cancelled'
+          ? 'has been cancelled.'
+          : deadlineChanged ? `application deadline changed to ${updated.applicationDeadline || 'to be announced'}.`
+            : `status changed to ${updated.status}.`;
+        const targets = await students.findAll();
+        await Promise.all(targets.filter((student) => checkStudentEligibility(student, updated).eligible).map((student) =>
+          notifications.create({
+            userId: student.id,
+            type: 'drive_announcement',
+            message: `${updated.company?.name || companies.find((company) => company.id === updated.companyId)?.name || 'Recruiter'}: ${updated.jobRole} ${change}`,
+          })
+        ));
+      }
       res.json({ success: true, message: 'Drive updated', data: updated });
     } catch (err) {
       next(err);
