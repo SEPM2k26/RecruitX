@@ -111,13 +111,26 @@ const getResultSummary = async (req, res, next) => {
 
     // Branch-wise selected
     const branchWise = {};
+    const batchWise = {};
+    const driveWise = {};
     allApps
       .filter((a) => a.status === 'Selected')
       .forEach((a) => {
         if (a.student && a.student.branch) {
           branchWise[a.student.branch] = (branchWise[a.student.branch] || 0) + 1;
         }
+        const year = a.student?.graduationYear ?? a.student?.graduation_year;
+        if (year) batchWise[year] = (batchWise[year] || 0) + 1;
       });
+
+    allApps.forEach((a) => {
+      const driveId = a.drive?.id || a.driveId;
+      if (!driveId) return;
+      const label = a.drive?.jobRole ? `${a.drive.jobRole} (${a.drive.company?.name || a.drive.companyName || 'Company'})` : driveId;
+      driveWise[driveId] ||= { driveLabel: `${label} · ${driveId}`, applications: 0, selected: 0 };
+      driveWise[driveId].applications += 1;
+      if (a.status === 'Selected') driveWise[driveId].selected += 1;
+    });
 
     res.json({
       success: true,
@@ -125,6 +138,8 @@ const getResultSummary = async (req, res, next) => {
         totalApplications: total,
         byStatus,
         selectedByBranch: branchWise,
+        selectedByBatch: batchWise,
+        byDrive: driveWise,
         selectionRate: total > 0 ? ((byStatus['Selected'] || 0) / total * 100).toFixed(1) + '%' : '0%',
       },
     });

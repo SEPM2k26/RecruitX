@@ -611,6 +611,7 @@ const applications = {
                'email', s.email,
                'cgpa', s.cgpa::float,
                'branch', s.branch,
+               'graduationYear', s.graduation_year,
                'resumeUrl', s.resume_url,
                'resumeFileName', s.resume_file_name,
                'resumeStoragePath', s.resume_storage_path
@@ -619,11 +620,13 @@ const applications = {
                'id', d.id,
                'jobRole', d.job_role,
                'driveType', COALESCE(d.drive_type, 'placement'),
-               'package', d.package
+               'package', d.package,
+               'company', json_build_object('name', c.name)
              ) AS drive
       FROM applications a
       LEFT JOIN students s ON a.student_id = s.id
       LEFT JOIN placement_drives d ON a.drive_id = d.id
+      LEFT JOIN companies c ON d.company_id = c.id
       WHERE 1=1
     `;
     const params = [];

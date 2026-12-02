@@ -44,6 +44,8 @@ export default function Results() {
 
   const byStatusData = summary?.byStatus ? Object.entries(summary.byStatus).map(([name, value]) => ({ name, value })) : [];
   const branchData = summary?.selectedByBranch ? Object.entries(summary.selectedByBranch).map(([name, value]) => ({ name, value })) : [];
+  const batchData = summary?.selectedByBatch ? Object.entries(summary.selectedByBatch).map(([name, value]) => ({ name: `Batch ${name}`, value })) : [];
+  const driveData = summary?.byDrive ? Object.entries(summary.byDrive).map(([id, value]) => ({ name: value.driveLabel || id, ...value })) : [];
 
   return (
     <div>
@@ -113,6 +115,23 @@ export default function Results() {
               </PieChart>
             </ResponsiveContainer>
           ) : <div className="empty-state" style={{ padding: '30px 0' }}><p>No selections yet</p></div>}
+        </div>
+      </div>
+
+      <div className="grid-2" style={{ marginBottom: 24 }}>
+        <div className="card">
+          <div className="card-title">Selected by graduating batch</div>
+          {batchData.length ? <ResponsiveContainer width="100%" height={220}><BarChart data={batchData}>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)"/><XAxis dataKey="name" tick={{ fill: 'var(--text-muted)', fontSize: 10 }}/><YAxis allowDecimals={false} tick={{ fill: 'var(--text-muted)', fontSize: 11 }}/>
+            <Tooltip contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8 }}/><Bar dataKey="value" name="Selected students" fill="#10b981" radius={[4,4,0,0]}/>
+          </BarChart></ResponsiveContainer> : <div className="empty-state" style={{ padding: '30px 0' }}><p>No batch data available</p></div>}
+        </div>
+        <div className="card">
+          <div className="card-title">Applications and selections by drive</div>
+          {driveData.length ? <ResponsiveContainer width="100%" height={220}><BarChart data={driveData} margin={{ bottom: 34 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)"/><XAxis dataKey="name" interval={0} angle={-18} textAnchor="end" height={55} tick={{ fill: 'var(--text-muted)', fontSize: 9 }}/><YAxis allowDecimals={false} tick={{ fill: 'var(--text-muted)', fontSize: 11 }}/>
+            <Tooltip contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8 }}/><Legend/><Bar dataKey="applications" name="Applications" fill="#6366f1" radius={[4,4,0,0]}/><Bar dataKey="selected" name="Selected" fill="#10b981" radius={[4,4,0,0]}/>
+          </BarChart></ResponsiveContainer> : <div className="empty-state" style={{ padding: '30px 0' }}><p>No drive applications yet</p></div>}
         </div>
       </div>
 
